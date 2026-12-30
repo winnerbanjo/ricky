@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     return new Response('Image host is not allowed.', { status: 400 });
   }
 
-  const upstream = await fetch(imageUrl, { next: { revalidate: 3600 } });
+  const upstream = await fetch(imageUrl, { cache: 'no-store' });
   if (!upstream.ok || !upstream.body) return new Response('Product image unavailable.', { status: 502 });
   const contentType = upstream.headers.get('content-type') || 'application/octet-stream';
   if (!contentType.startsWith('image/')) return new Response('Invalid product image response.', { status: 502 });
