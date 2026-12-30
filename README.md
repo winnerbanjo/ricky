@@ -22,6 +22,8 @@ The visual cart and wishlist persist in merchant-specific local storage. Checkou
 
 Set the same variables in the deployment platform, add the production origin to the Nile key allowlist, then run `npm run build` and `npm start`. Point the domain only after the merchant authorises deployment and configures DNS. `rickysfashionempire.com` and `www.rickysfashionempire.com` must each be allowlisted if used.
 
+For Vercel, import this GitHub repository, add the three variables from `.env.example` under Project Settings → Environment Variables, and deploy. Add `rickysfashionempire.com` to the Vercel project before changing DNS. Vercel will show the DNS records for that project. Update the website A record at the current DNS provider to the Vercel value and preserve email MX and other unrelated records. The domain currently serves the Nile storefront, so switching the website record moves the root domain to Vercel. The Nile-hosted address remains separate.
+
 ## Merchant configuration
 
 For another Nile merchant, set the API base URL, key, expected store domain, business contact details and brand configuration in the environment and storefront config. Keep keys out of reusable source and ensure local storage namespaces are merchant-specific. Replace the brand typography, palette, campaign imagery and copy before launch.
