@@ -7,7 +7,20 @@ type Product = { uuid?: string; id?: string; name?: string; slug?: string; descr
 type Category = { id?: string; uuid?: string; name: string; slug?: string; image?: string };
 const API = process.env.NEXT_PUBLIC_NILE_API_URL || 'https://api.nile.ng/storefront/v1';
 const KEY = process.env.NEXT_PUBLIC_NILE_API_KEY;
-const money = (v: Product['price']) => { const n = Number(v); return Number.isFinite(n) ? `₦${n.toLocaleString('en-NG')}` : 'Price on request'; };
+const amount = (v: any): number => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  if (typeof v === 'string') return Number(v.replace(/[^0-9.-]/g, '')) || 0;
+  if (v && typeof v === 'object') return amount(v.amount ?? v.value ?? v.price ?? v.discountedPrice ?? v.sellingPrice);
+  return 0;
+};
+const money = (v: Product['price']) => { const n = amount(v); return n > 0 ? `₦${n.toLocaleString('en-NG')}` : 'Price on request'; };
+const productPrices = (p: Product) => {
+  const regular = amount(p.price); const sale = amount(p.discountedPrice);
+  const variants = (p.productVariants || []).flatMap((v: any) => [amount(v?.discountedPrice), amount(v?.price), amount(v?.variant?.discountedPrice), amount(v?.variant?.price)]).filter(n => n > 0);
+  const values = regular || sale ? [sale || regular] : variants;
+  return { regular, sale, values, low: values.length ? Math.min(...values) : 0, high: values.length ? Math.max(...values) : 0 };
+};
+const productPriceLabel = (p: Product) => { const x = productPrices(p); if (!x.values.length) return 'Price on request'; return x.low === x.high ? money(x.low) : `${money(x.low)} – ${money(x.high)}`; };
 const imageOf = (p: Product) => { const i = p.images?.[0]; return typeof i === 'string' ? i : i?.url || i?.src || p.imageUrl || p.imageUrls?.[0] || p.image || p.thumbnail || ''; };
 const idOf = (p: Product) => String(p.uuid || p.id || p.slug || p.name);
 
@@ -31,14 +44,14 @@ async function getAllProducts(): Promise<Product[]> {
 }
 
 function ProductCard({ p, liked, onLike, onAdd }: { p: Product; liked: boolean; onLike: () => void; onAdd: () => void }) {
-  const image = imageOf(p); const price = Number(p.discountedPrice || p.price); const old = Number(p.price);
+  const image = imageOf(p); const pricing = productPrices(p); const price = pricing.sale || pricing.low; const old = pricing.regular;
   return <article className="product-card">
     <div className="product-photo">{image ? <img src={image} alt={p.name || 'Bedding product'} loading="lazy" /> : <div className="image-empty">RICKYSFASHIONEMPIRE</div>}
-      {p.discountedPrice && Number.isFinite(old) && old > price && <span className="sale-tag">SALE</span>}
+      {pricing.sale && old > price && <span className="sale-tag">SALE</span>}
       <button className={`heart ${liked ? 'liked' : ''}`} aria-label={liked ? 'Remove from wishlist' : 'Add to wishlist'} onClick={onLike}><Heart size={18} fill={liked ? 'currentColor' : 'none'} /></button>
       <button className="quick-add" onClick={onAdd}>Add to bag <ArrowRight size={14} /></button>
     </div>
-    <div className="product-copy"><h3>{p.name || 'Untitled product'}</h3><p>{p.discountedPrice && old > price && <del>{money(p.price)}</del>} <strong>{money(p.discountedPrice || p.price)}</strong></p></div>
+    <div className="product-copy"><h3>{p.name || 'Untitled product'}</h3><p>{pricing.sale && old > price && <del>{money(old)}</del>} <strong>{productPriceLabel(p)}</strong></p></div>
   </article>;
 }
 
@@ -57,7 +70,7 @@ export default function Home() {
   }, []);
   const filtered = useMemo(() => products.filter(p => (p.name || '').toLowerCase().includes(query.toLowerCase())), [products, query]);
   const add = (p: Product) => setCart(prev => { const i = prev.findIndex(x => idOf(x.product) === idOf(p)); return i < 0 ? [...prev, { product: p, qty: 1 }] : prev.map((x, n) => n === i ? { ...x, qty: x.qty + 1 } : x); });
-  const count = cart.reduce((n, x) => n + x.qty, 0); const total = cart.reduce((n, x) => n + Number(x.product.discountedPrice || x.product.price || 0) * x.qty, 0);
+  const count = cart.reduce((n, x) => n + x.qty, 0); const total = cart.reduce((n, x) => n + productPrices(x.product).low * x.qty, 0);
   const slides = [
     { eyebrow: 'THE LUXURY BEDDING COLLECTION', title: <>Come Home<br />to Comfort.</>, text: 'Beautiful bedding for the moments that matter most.', cta: 'Shop the Collection', image: products.find(p => /duvet|bedding|bed set/i.test(p.name || '')) },
     { eyebrow: 'THE TURKISH EDIT', title: <>A Little Luxury,<br />Every Night.</>, text: 'Discover beautifully finished Turkish duvet sets.', cta: 'Explore Turkish Bedding', image: products.find(p => /turkish/i.test(p.name || '')) },
