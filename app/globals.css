@@ -14,3 +14,5 @@
 .collection-count{font-size:10px;color:var(--muted);letter-spacing:.06em}
 .load-more{display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px;padding:0 24px;margin:35px auto 0;border:1px solid var(--gold);background:#fff;color:var(--wine);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
 .load-more:hover{background:var(--ivory)}
+.site-notice{position:fixed;z-index:20;top:20px;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 20px;background:#edf6ee;border:1px solid #b5d3b8;box-shadow:0 12px 32px #201c1d24;color:#254b2b;font-size:12px;line-height:1.5}
+.site-notice button{flex:none;border:0;background:transparent;color:inherit;display:grid;place-items:center}
